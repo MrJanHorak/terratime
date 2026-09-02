@@ -22,7 +22,9 @@ import { LocationInfo, Contribution, ActiveLayers } from "./types";
 const YEARS = [1900, 1910, 1920, 1930, 1940, 1950, 1955, 1960, 1965, 1970, 1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025, 2026];
 
 export default function Home() {
-  const [mapboxToken, setMapboxToken] = useState("");
+  const [mapboxToken, setMapboxToken] = useState(
+    () => (typeof process !== "undefined" && process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN) || ""
+  );
   const [tokenInput, setTokenInput] = useState("");
   const [showTokenModal, setShowTokenModal] = useState(false);
   const [contributions, setContributions] = useState<Contribution[]>([]);
@@ -65,10 +67,10 @@ export default function Home() {
     const storedToken = localStorage.getItem("terratime_mapbox_token");
     if (storedToken) {
       setMapboxToken(storedToken);
-    } else {
+    } else if (!mapboxToken) {
       setShowTokenModal(true);
     }
-  }, []);
+  }, [mapboxToken]);
 
   // Fetch observations on load
   useEffect(() => {

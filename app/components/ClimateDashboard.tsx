@@ -46,6 +46,12 @@ interface ClimateDashboardProps {
 // Earliest year the archive API reasonably has good coverage for.
 const EARLIEST_YEAR = 1950;
 
+const OPEN_METEO_BASE_URL =
+  process.env.NEXT_PUBLIC_OPEN_METEO_API_URL || 'https://archive-api.open-meteo.com';
+
+// In-memory cache to prevent hitting rate limits on repeated queries
+const climateCache = new Map<string, any>();
+
 // Group raw daily records from the API into per-year aggregates.
 function computeYearlyTrends(daily: {
   time: string[];
@@ -215,6 +221,13 @@ export default function ClimateDashboard({
     const abortController = new AbortController();
 
     const fetchFullHistory = async () => {
+      const cacheKey = `${location.latitude.toFixed(3)},${location.longitude.toFixed(3)}`;
+      if (climateCache.has(cacheKey)) {
+        setFullTrends(climateCache.get(cacheKey));
+        setLoading(false);
+        return;
+      }
+
       setLoading(true);
       setFetchError(false);
       try {
@@ -224,19 +237,14 @@ export default function ClimateDashboard({
         yesterday.setDate(yesterday.getDate() - 1);
         const endDateStr = yesterday.toISOString().split('T')[0];
 
-        // const response = await fetch(
-        //   `https://archive-api.open-meteo.com/v1/archive?latitude=${location.latitude}&longitude=${location.longitude}&start_date=${EARLIEST_YEAR}-01-01&end_date=${endDateStr}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=auto`,
-        //   { signal: abortController.signal }
-        // );
-
         const response = await fetch(
-          `http://localhost:8080/v1/archive?latitude=${location.latitude}&longitude=${location.longitude}&start_date=${EARLIEST_YEAR}-01-01&end_date=${endDateStr}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=auto`,
-          { signal: abortController.signal },
+          `${OPEN_METEO_BASE_URL}/v1/archive?latitude=${location.latitude}&longitude=${location.longitude}&start_date=${EARLIEST_YEAR}-01-01&end_date=${endDateStr}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=auto`,
+          { signal: abortController.signal }
         );
 
         if (response.status === 429) {
           throw new Error(
-            'Rate limited by archive API (429) — try again shortly.',
+            'Rate limited by archive API (429) — consider running the local Open-Meteo Docker container or wait a moment.'
           );
         }
         if (!response.ok) {
@@ -246,7 +254,9 @@ export default function ClimateDashboard({
         const data = await response.json();
 
         if (data.daily) {
-          setFullTrends(computeYearlyTrends(data.daily));
+          const trends = computeYearlyTrends(data.daily);
+          climateCache.set(cacheKey, trends);
+          setFullTrends(trends);
         } else {
           setFullTrends([]);
           setFetchError(true);

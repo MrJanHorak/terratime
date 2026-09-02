@@ -61,32 +61,6 @@ export default function GlobeMap({
   const [climateData, setClimateData] = useState<ClimateGridData | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
-  // Dynamically update NASA satellite basemap tiles to match the calendar timeline
-  // useEffect(() => {
-  //   if (!mapRef.current || !mapLoaded) return;
-
-  //   const map = mapRef.current;
-  //   const source = map.getSource(
-  //     'nasa-historical',
-  //   ) as mapboxgl.RasterTileSource;
-
-  //   if (source) {
-  //     // 1. Generate the calendar target string
-  //     // Standardize a mid-season date (like June 15th for summer, Dec 15th for winter)
-  //     // or bind it to your slider month
-  //     const paddedMonth = String((currentYear % 12) + 1).padStart(2, '0');
-  //     const formattedDate = `${currentYear}-${paddedMonth}-15`;
-
-  //     // 2. Set the new tile URL template
-  //     const newTiles = [
-  //       `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/${formattedDate}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`,
-  //     ];
-
-  //     // This triggers Mapbox to gracefully swap out the background tiles in the background
-  //     source.setTiles(newTiles);
-  //   }
-  // }, [currentYear, mapLoaded]);
-
   // Load global climate grid dataset
   useEffect(() => {
     fetch('/data/global-climate-grid.json')
@@ -123,57 +97,7 @@ export default function GlobeMap({
     canvas.height = 256;
     canvasRef.current = canvas;
 
-    // const setupLayers = () => {
-    //   if (!map.getSource('climate-canvas')) {
-    //     map.addSource('climate-canvas', {
-    //       type: 'canvas',
-    //       canvas: canvas,
-    //       animate: true,
-    //       coordinates: [
-    //         [-180, 85],
-    //         [180, 85],
-    //         [180, -85],
-    //         [-180, -85],
-    //       ],
-    //     });
-
-    //     map.addLayer({
-    //       id: 'climate-layer',
-    //       type: 'raster',
-    //       source: 'climate-canvas',
-    //       paint: {
-    //         'raster-opacity': mapStyle === 'satellite' ? 0.55 : 0.45,
-    //         'raster-fade-duration': 0,
-    //       },
-    //     });
-    //   }
-    // };
-
     const setupLayers = () => {
-      // 1. Add NASA's historical satellite tile source
-      if (!map.getSource('nasa-historical')) {
-        map.addSource('nasa-historical', {
-          type: 'raster',
-          tiles: [
-            // We start with a baseline placeholder date matching your timeline starting point
-            `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2020-06-15/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`,
-          ],
-          tileSize: 256,
-          attribution: 'NASA EOSDIS GIBS',
-        });
-
-        // 2. Add the NASA imagery layer, inserting it underneath your climate overlay canvas
-        map.addLayer({
-          id: 'nasa-layer',
-          type: 'raster',
-          source: 'nasa-historical',
-          paint: {
-            'raster-opacity': 1.0,
-          },
-        });
-      }
-
-      // Your existing climate canvas overlay layer setup goes here...
       if (!map.getSource('climate-canvas')) {
         map.addSource('climate-canvas', {
           type: 'canvas',
